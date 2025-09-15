@@ -1,0 +1,78 @@
+import os
+import time
+from datetime import datetime, timedelta
+
+
+# Custom Exception for duplicate visitor
+class DuplicateVisitorError(Exception):
+    pass
+
+
+# Function to add visitor
+def add_visitor(name):
+    # Check if the file exists, if not create it
+    file_path = 'visitors.txt'
+    file_exists = os.path.exists(file_path)
+
+    # Try to open and check the last entry in the file
+    last_visitor_time = None
+    last_visitor_name = None
+
+    if file_exists:
+        try:
+            with open(file_path, 'r') as file:
+                lines = file.readlines()
+                if lines:
+                    last_visitor_entry = lines[-1].strip()  # Get the last line
+                    last_visitor_name, last_visitor_time_str = last_visitor_entry.split(", ")
+                    last_visitor_time = datetime.strptime(last_visitor_time_str, '%Y-%m-%d %H:%M:%S')
+
+        except Exception as e:
+            print(f"Error reading file: {e}")
+
+    # Check for duplicate visitor or time restriction
+    if last_visitor_name == name:
+        raise DuplicateVisitorError(f"{name} has already visited recently.")
+    
+    if last_visitor_time:
+        # Check if 5 minutes have passed since the last visit
+        time_diff = datetime.now() - last_visitor_time
+        if time_diff < timedelta(minutes=5):
+            raise Exception("You must wait for 5 minutes before another visitor can be added.")
+
+    # If everything is okay, add the new visitor with a timestamp
+    timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        with open(file_path, 'a') as file:
+            file.write(f"{name}, {timestamp}\n")
+        print(f"{name} added at {timestamp}")
+    except Exception as e:
+        print(f"Error writing to file: {e}")
+
+
+# Main function to interact with the user
+def main():
+    while True:
+        try:
+            name = input("Enter visitor's name: ").strip()
+            if not name:
+                print("Name cannot be empty. Please try again.")
+                continue
+
+            add_visitor(name)
+
+        except DuplicateVisitorError as e:
+            print(f"Error: {e}")
+        except Exception as e:
+            print(f"Error: {e}")
+        
+        # Optionally, ask if the user wants to continue
+        continue_prompt = input("Do you want to add another visitor? (y/n): ").strip().lower()
+        if continue_prompt != 'y':
+            print("Exiting the program.")
+            break
+
+
+# Run the program
+if __name__ == '__main__':
+    main()
